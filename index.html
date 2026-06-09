@@ -1,0 +1,591 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>污泥干化方案生成 - 德尔科</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+    background: #f0f4f8; color: #1a2332;
+    min-height: 100vh; padding: 40px 20px;
+  }
+  .container { max-width: 960px; width: 100%; margin: 0 auto; }
+  header { margin-bottom: 28px; }
+  header h1 { font-size: 24px; font-weight: 700; color: #0b2b3b; letter-spacing: 0.5px; }
+  header p { font-size: 14px; color: #5a6878; margin-top: 4px; }
+  .card { background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 16px; overflow: hidden; }
+  .card-header { padding: 14px 24px; border-bottom: 1px solid #edf0f4; font-size: 15px; font-weight: 600; color: #0b2b3b; display: flex; align-items: center; gap: 8px; }
+  .card-body { padding: 16px 24px 20px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; }
+  .form-grid.full { grid-template-columns: 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 3px; }
+  .form-group label { font-size: 13px; font-weight: 500; color: #3d4d5e; }
+  .form-group select, .form-group input[type="number"] {
+    height: 36px; border: 1px solid #d6dde6; border-radius: 6px; padding: 0 12px;
+    font-size: 14px; color: #1a2332; background: #fff; outline: none; transition: border-color .15s;
+  }
+  .form-group select:focus, .form-group input:focus { border-color: #2b7a5e; box-shadow: 0 0 0 2px rgba(43,122,94,.12); }
+  .form-group input[type="range"] {
+    height: 6px; padding: 0; border: none; appearance: none; background: #d6dde6;
+    border-radius: 3px; cursor: pointer; margin-top: 4px;
+  }
+  .form-group input[type="range"]::-webkit-slider-thumb {
+    appearance: none; width: 18px; height: 18px; border-radius: 50%;
+    background: #2b7a5e; cursor: pointer; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.15);
+  }
+  .range-row { display: flex; align-items: center; gap: 12px; }
+  .range-row input[type="range"] { flex: 1; }
+  .range-val { min-width: 52px; text-align: right; font-size: 15px; font-weight: 600; color: #2b7a5e; }
+  .btn { height: 40px; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; padding: 0 20px; transition: background .15s; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-primary { background: #2b7a5e; color: #fff; }
+  .btn-primary:hover { background: #22664e; }
+  .btn-outline { background: transparent; color: #3d4d5e; border: 1px solid #d6dde6; }
+  .btn-outline:hover { background: #f5f7fa; }
+  .btn-accent { background: #1a5099; color: #fff; }
+  .btn-accent:hover { background: #143d78; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+
+  /* 结果网格 */
+  .result-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }
+  .result-item { background: #f7f9fc; border-radius: 6px; padding: 12px 10px; text-align: center; }
+  .result-item .value { font-size: 20px; font-weight: 700; color: #0b2b3b; line-height: 1.3; }
+  .result-item .unit { font-size: 12px; color: #7a8a9a; margin-top: 1px; }
+  .result-item .label { font-size: 12px; color: #5a6878; margin-top: 4px; }
+  .result-item.highlight .value { color: #2b7a5e; }
+
+  /* 选型卡片 */
+  .model-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid #edf0f4; }
+  .model-title { font-size: 14px; font-weight: 600; color: #0b2b3b; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .model-cards { display: flex; gap: 10px; flex-wrap: wrap; }
+  .model-card {
+    flex: 1; min-width: 140px; border: 2px solid #d6dde6; border-radius: 8px;
+    padding: 12px; text-align: center; transition: border-color .15s;
+  }
+  .model-card.active { border-color: #2b7a5e; background: #f2f9f5; }
+  .model-card .m-name { font-size: 16px; font-weight: 700; color: #0b2b3b; }
+  .model-card .m-cap { font-size: 12px; color: #5a6878; margin-top: 2px; }
+  .model-card .m-qty { font-size: 26px; font-weight: 700; color: #2b7a5e; margin-top: 4px; }
+  .model-card .m-qty-label { font-size: 11px; color: #7a8a9a; }
+  .model-summary { margin-top: 10px; background: #f7f9fc; border-radius: 6px; padding: 10px 16px; font-size: 14px; line-height: 1.6; }
+  .model-summary strong { color: #2b7a5e; }
+
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+  .tag-green { background: #e3f0ea; color: #1e6b4e; }
+  .tag-blue { background: #e3ecf7; color: #1a5099; }
+  .tag-amber { background: #fdf0dd; color: #8f6314; }
+
+  /* 方案区块 */
+  .proposal { }
+  .proposal h3 {
+    font-size: 15px; font-weight: 600; color: #0b2b3b;
+    padding-bottom: 8px; border-bottom: 2px solid #2b7a5e; margin-bottom: 12px; margin-top: 20px;
+  }
+  .proposal h3:first-child { margin-top: 0; }
+  .proposal h4 { font-size: 13px; font-weight: 600; color: #3d4d5e; margin: 12px 0 8px; }
+  .proposal table {
+    width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 12px;
+  }
+  .proposal table th {
+    background: #eef2f6; padding: 7px 10px; text-align: left;
+    font-weight: 600; color: #3d4d5e; border: 1px solid #d6dde6; font-size: 12px;
+  }
+  .proposal table td {
+    padding: 6px 10px; border: 1px solid #d6dde6; color: #1a2332; vertical-align: top; font-size: 12px;
+  }
+  .proposal table .num { text-align: center; width: 36px; }
+  .proposal table .qty { text-align: center; width: 44px; }
+  .proposal table .total-row td { background: #f7f9fc; font-weight: 600; }
+  .proposal .spec-list { font-size: 12px; line-height: 1.6; color: #3d4d5e; }
+  .proposal .spec-list p { margin-bottom: 1px; }
+  .proposal .cost-summary { background: #f7f9fc; border-radius: 6px; padding: 10px 16px; margin-top: 6px; }
+  .proposal .cost-summary .row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 13px; }
+  .proposal .cost-summary .total { font-weight: 700; color: #2b7a5e; font-size: 15px; padding-top: 6px; border-top: 1px solid #d6dde6; margin-top: 4px; }
+
+  .proposal-placeholder {
+    text-align: center; padding: 40px 20px; color: #9aabbb; font-size: 14px;
+  }
+  .proposal-placeholder svg { margin-bottom: 8px; opacity: .3; }
+
+  @media print {
+    body { padding: 0; background: #fff; }
+    .no-print { display: none !important; }
+    .card { box-shadow: none; border: 1px solid #ddd; break-inside: avoid; }
+    .card-header { background: #f5f5f5 !important; -webkit-print-color-adjust: exact; }
+    .proposal table th { background: #eef2f6 !important; -webkit-print-color-adjust: exact; }
+    .proposal table .total-row td { background: #f5f7fa !important; -webkit-print-color-adjust: exact; }
+    .model-card.active { background: #f2f9f5 !important; -webkit-print-color-adjust: exact; }
+    .cost-summary { -webkit-print-color-adjust: exact; }
+    .cost-summary .total { border-top-color: #ccc; }
+  }
+
+  @media (max-width: 640px) {
+    body { padding: 12px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .result-grid { grid-template-columns: 1fr 1fr; }
+    .card-body { padding: 14px; }
+    .model-cards { flex-direction: column; }
+    .proposal table { font-size: 11px; }
+    .proposal table td, .proposal table th { padding: 4px 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>污泥干化方案生成</h1>
+  <p>德尔科 DRK 系列 · 输入污泥参数，自动生成设备选型方案与运行成本分析</p>
+</header>
+
+<!-- ===== 输入卡片 ===== -->
+<div class="card no-print">
+  <div class="card-header">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2b7a5e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>污泥特性与干化参数
+  </div>
+  <div class="card-body">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="sludgeType">污泥类型</label>
+        <select id="sludgeType">
+          <option value="municipal">市政污泥</option><option value="textile">印染污泥</option><option value="chemical">化工污泥</option>
+          <option value="pharma">制药污泥</option><option value="paper">造纸污泥</option><option value="petro">石化污泥</option>
+          <option value="food">食品加工污泥</option><option value="other">其他工业污泥</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="capacity">日处理湿泥量（吨/天）</label>
+        <input type="number" id="capacity" value="10" min="0.5" step="0.5">
+      </div>
+      <div class="form-group">
+        <label for="dryMethod">干化方式</label>
+        <select id="dryMethod">
+          <option value="heatpump">除湿热泵干化</option><option value="wasteheat">低温余热干化</option>
+          <option value="hotair">直接热风干化</option><option value="steam">蒸汽干化</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="coolType">冷却方式</label>
+        <select id="coolType">
+          <option value="FL">风冷（FL）</option>
+          <option value="SL">水冷（SL）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="runningHours">日运行时长（小时）</label>
+        <input type="number" id="runningHours" value="24" min="8" max="24">
+      </div>
+      <div class="form-group">
+        <label for="dryTemp">干化温度（℃）</label>
+        <input type="number" id="dryTemp" value="65" min="20" max="250">
+      </div>
+    </div>
+    <div class="form-grid full" style="margin-top:14px">
+      <div class="form-group">
+        <label>初始含水率</label>
+        <div class="range-row"><input type="range" id="moistureIn" min="50" max="90" value="80" step="0.5"><span class="range-val" id="moistureInVal">80.0%</span></div>
+      </div>
+      <div class="form-group">
+        <label>目标含水率</label>
+        <div class="range-row"><input type="range" id="moistureOut" min="5" max="60" value="30" step="0.5"><span class="range-val" id="moistureOutVal">30.0%</span></div>
+      </div>
+    </div>
+    <div class="form-grid" style="margin-top:14px">
+      <div class="form-group">
+        <label for="elecPrice">电价（元/kWh）</label>
+        <input type="number" id="elecPrice" value="0.8" min="0" step="0.05">
+      </div>
+      <div class="form-group">
+        <label for="waterPrice">水价（元/吨）</label>
+        <input type="number" id="waterPrice" value="4.0" min="0" step="0.5">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 按钮 ===== -->
+<div class="no-print" style="margin-bottom:16px">
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="generate()">生成方案</button>
+    <button class="btn btn-outline" onclick="resetForm()">重置</button>
+    <button class="btn btn-accent" onclick="window.print()">🖨️ 打印方案</button>
+  </div>
+</div>
+
+<!-- ===== 选型概览 ===== -->
+<div class="card" id="selectionCard">
+  <div class="card-header">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2b7a5e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>德尔科 DRK 系列选型
+  </div>
+  <div class="card-body">
+    <div class="result-grid" id="resultGrid">
+      <div class="result-item highlight"><div class="value" id="rWaterEvap">—</div><div class="unit">吨/天</div><div class="label">脱水量</div></div>
+      <div class="result-item highlight"><div class="value" id="rWaterEvapKg">—</div><div class="unit">kg/天</div><div class="label">脱水量</div></div>
+      <div class="result-item"><div class="value" id="rDryOutput">—</div><div class="unit">吨/天</div><div class="label">干泥产量</div></div>
+      <div class="result-item"><div class="value" id="rReduction">—</div><div class="unit">%</div><div class="label">减量率</div></div>
+      <div class="result-item"><div class="value" id="rEvapRate">—</div><div class="unit">kg水/小时</div><div class="label">脱水速率</div></div>
+      <div class="result-item"><div class="value" id="rDryMatter">—</div><div class="unit">吨DS/天</div><div class="label">干固体量</div></div>
+      <div class="result-item"><div class="value" id="rEnergyCons">—</div><div class="unit">kWh/吨水</div><div class="label">去水能耗</div></div>
+      <div class="result-item"><div class="value" id="rDailyEnergy">—</div><div class="unit">kWh/天</div><div class="label">日能耗</div></div>
+    </div>
+
+    <div class="model-section">
+      <div class="model-cards" id="modelCards">
+        <div class="model-card" id="mc1200">
+          <div class="m-name">DRK-HP1200<span id="suf1200">FL</span></div>
+          <div class="m-cap">单台脱水量 1200 kg/天 · 15 kW</div>
+          <div class="m-qty" id="qty1200">0</div>
+          <div class="m-qty-label">台</div>
+        </div>
+        <div class="model-card" id="mc2400">
+          <div class="m-name">DRK-HP2400<span id="suf2400">FL</span></div>
+          <div class="m-cap">单台脱水量 2400 kg/天 · 30 kW</div>
+          <div class="m-qty" id="qty2400">0</div>
+          <div class="m-qty-label">台</div>
+        </div>
+        <div class="model-card" id="mc4800">
+          <div class="m-name">DRK-HP4800<span id="suf4800">FL</span></div>
+          <div class="m-cap">单台脱水量 4800 kg/天 · 60 kW</div>
+          <div class="m-qty" id="qty4800">0</div>
+          <div class="m-qty-label">台</div>
+        </div>
+      </div>
+      <div class="model-summary" id="modelSummary">计算结果将在此显示选型方案</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 方案详情 ===== -->
+<div class="card" id="resultCard">
+  <div class="card-header">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2b7a5e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>方案详情
+  </div>
+  <div class="card-body" id="resultBody">
+    <div id="proposalContent">
+      <div class="proposal-placeholder">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#9aabbb" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        <p>点击「生成方案」查看完整的设备选型与运行成本分析</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer style="text-align:center;margin-top:16px;font-size:12px;color:#9aabbb;padding-bottom:20px">
+  深圳德尔科机电环保科技有限公司 &nbsp;|&nbsp; DRK 系列污泥干化快速选型工具 &nbsp;|&nbsp; 仅供参考，实际以工程核算为准
+</footer>
+
+</div>
+
+<script>
+/* ========== 工具 ========== */
+const moistureInEl = document.getElementById('moistureIn');
+const moistureOutEl = document.getElementById('moistureOut');
+const moistureInVal = document.getElementById('moistureInVal');
+const moistureOutVal = document.getElementById('moistureOutVal');
+moistureInEl.addEventListener('input', () => { moistureInVal.textContent = parseFloat(moistureInEl.value).toFixed(1) + '%'; });
+moistureOutEl.addEventListener('input', () => { moistureOutVal.textContent = parseFloat(moistureOutEl.value).toFixed(1) + '%'; });
+
+const TYPE_NOTES = {
+  municipal:'市政污泥粘性适中，推荐配破拱切条机', textile:'印染污泥纤维含量高，注意防缠绕',
+  chemical:'化工污泥成分复杂，需防腐设计', pharma:'制药污泥需关注生物安全性',
+  paper:'造纸污泥纤维多，脱水性较好', petro:'石化污泥含油，需防爆设计',
+  food:'食品污泥有机质高，注意除臭', other:'建议先做小试验证'
+};
+const TYPE_CN = { municipal:'市政', textile:'印染', chemical:'化工', pharma:'制药', paper:'造纸', petro:'石化', food:'食品', other:'工业' };
+const METHOD_CN = { heatpump:'除湿热泵干化', wasteheat:'低温余热干化', hotair:'直接热风干化', steam:'蒸汽干化' };
+
+const MODULES = [
+  { cap:1200, label:'DRK-HP1200', power:15, sizeW:4.2, sizeD:2.2, sizeH:2.8 },
+  { cap:2400, label:'DRK-HP2400', power:30, sizeW:5.0, sizeD:2.6, sizeH:3.0 },
+  { cap:4800, label:'DRK-HP4800', power:60, sizeW:6.2, sizeD:3.25, sizeH:3.3 },
+];
+const ENERGY_MAP = { heatpump:280, wasteheat:120, hotair:380, steam:220 };
+
+/* ========== 选型 ========== */
+function selectModules(needKg, suffix) {
+  document.querySelectorAll('.model-card').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('[id^="suf"]').forEach(s => s.textContent = suffix);
+
+  let q = [0,0,0];
+  let desc = '';
+
+  if (needKg <= 0) {
+    document.getElementById('modelSummary').textContent = '请输入有效参数后计算';
+    return { units:[], desc:'' };
+  }
+
+  if (needKg > 7200) {
+    q[2] = Math.ceil(needKg / 4800);
+    desc = `需求脱水量 ${needKg} kg/天，超过 7200，采用 DRK-HP4800${suffix} 模块叠加，共 <strong>${q[2]} 台</strong>，总脱水量 ${q[2]*4800} kg/天，总功率 ${q[2]*60} kW`;
+    document.getElementById('mc4800').classList.add('active');
+  } else if (needKg > 4800) {
+    q[2] = 2;
+    desc = `需求脱水量 ${needKg} kg/天，采用 <strong>2 台 DRK-HP4800${suffix}</strong> 叠加，总脱水量 9600 kg/天，总功率 120 kW`;
+    document.getElementById('mc4800').classList.add('active');
+  } else if (needKg > 2400) {
+    q[2] = 1;
+    desc = `需求脱水量 ${needKg} kg/天，选型 <strong>1 台 DRK-HP4800${suffix}</strong>，脱水量 4800 kg/天，功率 60 kW`;
+    document.getElementById('mc4800').classList.add('active');
+  } else if (needKg > 1200) {
+    q[1] = 1;
+    desc = `需求脱水量 ${needKg} kg/天，选型 <strong>1 台 DRK-HP2400${suffix}</strong>，脱水量 2400 kg/天，功率 30 kW`;
+    document.getElementById('mc2400').classList.add('active');
+  } else {
+    q[0] = 1;
+    desc = `需求脱水量 ${needKg} kg/天，选型 <strong>1 台 DRK-HP1200${suffix}</strong>，脱水量 1200 kg/天，功率 15 kW`;
+    document.getElementById('mc1200').classList.add('active');
+  }
+
+  document.getElementById('qty1200').textContent = q[0];
+  document.getElementById('qty2400').textContent = q[1];
+  document.getElementById('qty4800').textContent = q[2];
+  document.getElementById('modelSummary').innerHTML = desc;
+
+  const units = [];
+  for (let i = 0; i < q[0]; i++) units.push({ ...MODULES[0], suffix });
+  for (let i = 0; i < q[1]; i++) units.push({ ...MODULES[1], suffix });
+  for (let i = 0; i < q[2]; i++) units.push({ ...MODULES[2], suffix });
+  return { units, desc };
+}
+
+/* ========== 方案生成 ========== */
+function generate() {
+  const mIn = parseFloat(moistureInEl.value) / 100;
+  const mOut = parseFloat(moistureOutEl.value) / 100;
+  const Q = parseFloat(document.getElementById('capacity').value) || 10;
+  const hours = parseFloat(document.getElementById('runningHours').value) || 20;
+  const type = document.getElementById('sludgeType').value;
+  const method = document.getElementById('dryMethod').value;
+  const cool = document.getElementById('coolType').value;
+  const elecPrice = parseFloat(document.getElementById('elecPrice').value) || 0.8;
+  const waterPrice = parseFloat(document.getElementById('waterPrice').value) || 4.0;
+
+  if (mOut >= mIn) { alert('目标含水率必须低于初始含水率！'); return; }
+
+  const DS = Q * (1 - mIn);
+  const M_dry = DS / (1 - mOut);
+  const W = Q - M_dry;
+  const Wkg = W * 1000;
+  const R = (W / Q) * 100;
+  const rate = (W * 1000) / hours;
+
+  const sel = selectModules(Wkg, cool);
+  if (!sel.units.length) return;
+
+  const totalCap = sel.units.reduce((s, u) => s + u.cap, 0);
+  const totalPower = sel.units.reduce((s, u) => s + u.power, 0);
+  const ePerTon = ENERGY_MAP[method] || 280;
+  const dailyEnergy = W * ePerTon;
+  const dailyElecCost = dailyEnergy * elecPrice;
+  const dailyWater = 0.4;
+  const dailyWaterCost = dailyWater * waterPrice;
+  const dailyTotalCost = dailyElecCost + dailyWaterCost;
+  const costPerTon = dailyTotalCost / Q;
+  const biggestUnit = sel.units.reduce((a, b) => a.cap >= b.cap ? a : b);
+
+  // 更新概览
+  document.getElementById('rWaterEvap').textContent = W.toFixed(2);
+  document.getElementById('rWaterEvapKg').textContent = Wkg.toFixed(0);
+  document.getElementById('rDryOutput').textContent = M_dry.toFixed(2);
+  document.getElementById('rReduction').textContent = R.toFixed(1);
+  document.getElementById('rEvapRate').textContent = rate.toFixed(0);
+  document.getElementById('rDryMatter').textContent = DS.toFixed(2);
+  document.getElementById('rEnergyCons').textContent = ePerTon;
+  document.getElementById('rDailyEnergy').textContent = dailyEnergy.toFixed(0);
+
+  const methodCN = METHOD_CN[method] || '除湿热泵干化';
+  const projectName = `${TYPE_CN[type]}污泥干化项目`;
+  const modelNameSingle = `DRK-HP${totalCap}${cool}`;
+
+  const proposal = document.getElementById('proposalContent');
+  proposal.innerHTML = `
+    <div class="proposal">
+
+      <h3>一、项目概况</h3>
+      <table>
+        <tr><td style="width:140px;font-weight:500;background:#f7f9fc">项目名称</td><td>${projectName}</td></tr>
+        <tr><td style="font-weight:500;background:#f7f9fc">污泥类型</td><td>${TYPE_CN[type]}污泥</td></tr>
+        <tr><td style="font-weight:500;background:#f7f9fc">干化方式</td><td>${methodCN}</td></tr>
+        <tr><td style="font-weight:500;background:#f7f9fc">日处理湿泥量</td><td>${Q} 吨/天</td></tr>
+        <tr><td style="font-weight:500;background:#f7f9fc">初始含水率 → 目标含水率</td><td>${(mIn*100).toFixed(1)}% → ${(mOut*100).toFixed(1)}%</td></tr>
+        <tr><td style="font-weight:500;background:#f7f9fc">日脱水量</td><td>${W.toFixed(2)} 吨/天（${Wkg.toFixed(0)} kg/天）</td></tr>
+        <tr><td style="font-weight:500;background:#f7f9fc">干泥产量</td><td>${M_dry.toFixed(2)} 吨/天</td></tr>
+        <tr><td style="font-weight:500;background:#f7f9fc">减量率</td><td>${R.toFixed(1)}%</td></tr>
+      </table>
+
+      <h3>二、设备清单</h3>
+      <table>
+        <thead><tr><th class="num">序号</th><th>名称</th><th>规格型号</th><th style="width:50px">数量</th><th>备注</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="num">1</td>
+            <td style="font-weight:500">污泥低温干化机</td>
+            <td>${renderDryerSpecs(sel.units, cool, W, Wkg)}</td>
+            <td class="qty">${sel.units.length}</td>
+            <td style="font-size:11px;line-height:1.5">两器带自动清洗装置；与污泥接触部分使用 SUS304 材质（破拱切条机、网链）；加热器/回热器：紫铜+纳米涂层防腐；保温板：双面 SUS304 材质；框架：SUS304；压缩机：丹佛斯；PLC+触摸屏选用西门子；电气元件选用施耐德</td>
+          </tr>
+          <tr>
+            <td class="num">2</td>
+            <td style="font-weight:500">出料螺旋输送机</td>
+            <td>规格型号：WLS200-4200<br>长度：4.2m&ensp;功率：2.2kW&ensp;输送量：1.0t/h<br>螺旋叶片：16Mn钢&ensp;外壳：304不锈钢<br>衬板：高分子聚乙烯板</td>
+            <td class="qty">1</td>
+            <td>含支撑架，碳钢防腐</td>
+          </tr>
+          <tr>
+            <td class="num">3</td>
+            <td style="font-weight:500">吨袋支架</td>
+            <td>尺寸：1.4m×1.4m×1.4m；材质：碳钢方管，防腐处理</td>
+            <td class="qty">1</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="num">4</td>
+            <td style="font-weight:500">检修平台及爬梯</td>
+            <td>材质：碳钢防腐；尺寸：与干化机配套</td>
+            <td class="qty">1</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="num">5</td>
+            <td style="font-weight:500">管道、阀门、电缆等</td>
+            <td>与现场配套，冷凝排水管、清洗水管、压缩空气管，输送设备电机及仪表控制电缆线</td>
+            <td class="qty">1</td>
+            <td>不含主电源电缆</td>
+          </tr>
+          <tr>
+            <td class="num">6</td>
+            <td style="font-weight:500">运输、装卸、保险</td>
+            <td>含运输、卸货至指定位置</td>
+            <td class="qty">1</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="num">7</td>
+            <td style="font-weight:500">安装、调试、培训</td>
+            <td>包含设备安装就位、管道连接、电气接线、系统调试、操作培训</td>
+            <td class="qty">1</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>三、运行费用分析</h3>
+      <h4>3.1 污泥干化设备运行耗电费用</h4>
+      <table>
+        <thead><tr><th>用电设备</th><th>安装（台）</th><th>使用（台）</th><th>单台功率（kW）</th><th>功率合计（kW）</th><th>控制方式</th><th>日均工作（h/d）</th><th>日耗电（度）</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>低温干化机</td>
+            <td class="qty">${sel.units.length}</td><td class="qty">${sel.units.length}</td>
+            <td class="qty">${biggestUnit.power}</td><td class="qty">${totalPower}</td>
+            <td>自动</td><td class="qty">24</td>
+            <td class="qty">${(totalPower * 24).toFixed(0)}</td>
+          </tr>
+          <tr>
+            <td>出料螺旋输送机</td>
+            <td class="qty">1</td><td class="qty">1</td>
+            <td class="qty">2.2</td><td class="qty">2.2</td>
+            <td>自动</td><td class="qty">${hours}</td>
+            <td class="qty">${(2.2 * hours).toFixed(0)}</td>
+          </tr>
+          <tr class="total-row">
+            <td colspan="4" style="text-align:right;font-weight:600">合计</td>
+            <td class="qty">${(totalPower + 2.2).toFixed(1)}</td><td></td><td></td>
+            <td class="qty">${(totalPower * 24 + 2.2 * hours).toFixed(0)}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="cost-summary">
+        <div class="row"><span>每吨湿泥耗电量</span><span>${(dailyEnergy / Q).toFixed(1)} kWh/吨</span></div>
+        <div class="row"><span>湿泥处理量</span><span>${Q} 吨/天</span></div>
+        <div class="row"><span>日能耗</span><span>${dailyEnergy.toFixed(0)} 度/天</span></div>
+        <div class="row"><span>电单价</span><span>${elecPrice} 元/kWh</span></div>
+        <div class="row total"><span>每日电费</span><span>${dailyElecCost.toFixed(2)} 元/天</span></div>
+      </div>
+
+      <h4 style="margin-top:16px">3.2 运行成本总表</h4>
+      <div class="cost-summary">
+        <div class="row"><span>污泥处理量</span><span>${Q} 吨/天</span></div>
+        <div class="row"><span>干化主机选型</span><span>${sel.units.length} 台 ${modelNameSingle}</span></div>
+        <div class="row"><span>初含水率 → 干化后</span><span>${(mIn*100).toFixed(0)}% → ${(mOut*100).toFixed(0)}%</span></div>
+        <div class="row"><span>干化主机总功率</span><span>${totalPower} kW</span></div>
+        <div class="row"><span>配套输送设备功率</span><span>2.2 kW</span></div>
+        <div class="row"><span style="font-weight:600">总功率</span><span style="font-weight:600">${(totalPower + 2.2).toFixed(1)} kW</span></div>
+        <div class="row"><span>电单价</span><span>${elecPrice} 元/kWh</span></div>
+        <div class="row"><span>每日电费合计</span><span>${dailyElecCost.toFixed(2)} 元</span></div>
+        <div class="row"><span>每日水费合计</span><span>${dailyWaterCost.toFixed(2)} 元</span></div>
+        <div class="row total"><span>每日运行成本合计</span><span>${dailyTotalCost.toFixed(2)} 元</span></div>
+        <div class="row total"><span>折算每吨湿泥运行成本</span><span>${costPerTon.toFixed(2)} 元/吨</span></div>
+      </div>
+
+      <h3>四、供货周期及安装调试</h3>
+      <p style="font-size:13px;line-height:1.7;color:#3d4d5e">
+        双方确认和签订合同，卖方收到买方预付款后，60天送货到现场。（如遇上节假日，交期将顺延）<br>
+        货到现场后，预计安装调试时间为10天。
+      </p>
+
+    </div>
+  `;
+
+  document.getElementById('selectionCard').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function renderDryerSpecs(units, cool, W, Wkg) {
+  const totalCap = units.reduce((s, u) => s + u.cap, 0);
+  const totalPower = units.reduce((s, u) => s + u.power, 0);
+  const b = units.reduce((a, u) => a.cap >= u.cap ? a : u);
+
+  const mods = units.map((u, i) => `DRK-HP${u.cap}${cool}`).filter((v,i,a) => a.indexOf(v)===i);
+  const modelLine = units.length === 1
+    ? `规格型号：DRK-HP${totalCap}${cool}`
+    : `规格型号：${mods.join(' + ')}（共 ${units.length} 台，模块叠加）`;
+
+  return `
+    规格型号：<strong>DRK-HP${totalCap}${cool}</strong>${units.length > 1 ? '<br>（' + units.length + ' 台模块叠加）' : ''}<br>
+    除水量：${W.toFixed(2)} 吨/天（${Wkg.toFixed(0)} kg/天）<br>
+    装机功率：${totalPower} kW<br>
+    风冷工艺，配套风冷凝器及冷却风机<br>
+    带物联网远程监控功能<br>
+    配全自动脉冲除尘装置，免人工清理<br>
+    运行噪音：75dB(A)<br>
+    设备尺寸：${b.sizeW}m×${b.sizeD}m×${b.sizeH}m（单台主机）
+  `;
+}
+
+function resetForm() {
+  document.getElementById('sludgeType').value = 'municipal';
+  document.getElementById('capacity').value = 10;
+  document.getElementById('dryMethod').value = 'heatpump';
+  document.getElementById('coolType').value = 'FL';
+  document.getElementById('runningHours').value = 24;
+  document.getElementById('dryTemp').value = 65;
+  document.getElementById('elecPrice').value = 0.8;
+  document.getElementById('waterPrice').value = 4.0;
+  moistureInEl.value = 80; moistureInVal.textContent = '80.0%';
+  moistureOutEl.value = 30; moistureOutVal.textContent = '30.0%';
+
+  ['rWaterEvap','rWaterEvapKg','rDryOutput','rReduction','rEvapRate','rDryMatter','rEnergyCons','rDailyEnergy']
+    .forEach(id => document.getElementById(id).textContent = '—');
+
+  document.querySelectorAll('.model-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('qty1200').textContent = '0';
+  document.getElementById('qty2400').textContent = '0';
+  document.getElementById('qty4800').textContent = '0';
+  document.getElementById('modelSummary').textContent = '计算结果将在此显示选型方案';
+
+  document.getElementById('proposalContent').innerHTML = `
+    <div class="proposal-placeholder">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#9aabbb" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+      <p>点击「生成方案」查看完整的设备选型与运行成本分析</p>
+    </div>
+  `;
+}
+
+generate();
+</script>
+</body>
+</html>
+
+
